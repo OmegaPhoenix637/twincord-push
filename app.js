@@ -18,8 +18,27 @@
     body: JSON.stringify(body),
   });
 
+  // Already linked on this phone: a tap on a notification can land here (iOS opens the app's start page), so go on
+  // to Twincord in the Nexus app; the one-time code is used up by now, that's fine.
+  async function openTwincord() {
+    let url = 'nexus://open/twincord';
+    try {
+      const c = await caches.open('tc');
+      const r = await c.match('tap');
+      if (r) {
+        const t = JSON.parse(await r.text());
+        await c.delete('tap');
+        if (Date.now() - t.at < 60000 && /^(nexus|twincord):\/\//.test(t.url)) url = t.url;
+      }
+    } catch (_) {}
+    $('open').href = url;
+    show('linked');
+    location.href = url;
+  }
+
   // Only with a valid code (from your signed-in Twincord) does the page show anything.
   async function start() {
+    if (standalone && localStorage.getItem('tc-linked') === '1' && !params.get('c')) { openTwincord(); return; }
     if (!code) {
       // A Home Screen app that lost its link: it may take the code by hand.
       if (standalone) { show('enable'); show('codebox'); } else show('gate');

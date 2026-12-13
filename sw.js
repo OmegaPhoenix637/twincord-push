@@ -19,5 +19,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || 'nexus://open/twincord';
-  event.waitUntil(self.clients.openWindow('open.html#' + encodeURIComponent(url)));
+  // iOS may open the app's start page instead of open.html: that page picks the link up from here.
+  const keep = caches.open('tc').then((c) => c.put('tap', new Response(JSON.stringify({ url, at: Date.now() })))).catch(() => {});
+  event.waitUntil(keep.then(() => self.clients.openWindow('open.html#' + encodeURIComponent(url))));
 });
