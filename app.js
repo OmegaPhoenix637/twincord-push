@@ -18,8 +18,22 @@
     body: JSON.stringify(body),
   });
 
+  // Is this code (still) good? 'bad' only when the server says so: no connection is not an expired code.
+  const check = (c) => post({ action: 'check', code: c }).then((r) => (r.ok ? 'ok' : r.status === 404 ? 'bad' : 'down')).catch(() => 'down');
+
+  // This icon turned notifications on before, and the phone didn't take them away since.
+  async function isLinked() {
+    if (localStorage.getItem('tc-linked') !== '1') return false;
+    if (!supported) return true;
+    if (Notification.permission === 'denied') return false;
+    // No answer within two seconds: believe what we remember.
+    const gone = navigator.serviceWorker.getRegistration()
+      .then((reg) => (reg ? reg.pushManager.getSubscription().then((s) => !s) : false)).catch(() => false);
+    return !(await Promise.race([gone, new Promise((r) => setTimeout(() => r(false), 2000))]));
+  }
+
   // Already linked on this phone: a tap on a notification can land here (iOS opens the app's start page), so go on
-  // to Twincord in the Nexus app; the one-time code is used up by now, that's fine.
+  // to Twincord in the Nexus app.
   async function openTwincord() {
     let url = 'nexus://open/twincord';
     try {
@@ -38,28 +52,40 @@
 
   // Only with a valid code (from your signed-in Twincord) does the page show anything.
   async function start() {
-    if (standalone && localStorage.getItem('tc-linked') === '1' && !params.get('c')) { openTwincord(); return; }
+    // The icon keeps the link it was made with, so every later start brings the same one-time code again: once linked,
+    // that code is used up and says nothing.
+    if (standalone && await isLinked()) { openTwincord(); return; }
     if (!code) {
       // A Home Screen app that lost its link: it may take the code by hand.
-      if (standalone) { show('enable'); show('codebox'); } else show('gate');
+      if (standalone) askCode(''); else show('gate');
       return;
     }
-    const ok = await post({ action: 'check', code }).then((r) => r.ok).catch(() => false);
-    if (!ok) {
+    const answer = await check(code);
+    if (answer === 'down') {
+      const t = 'No connection with Twincord right now. Check your internet and try again.';
+      if (standalone) { show('enable'); status(t, 'err'); } else { $('gate-text').textContent = t; show('gate'); }
+      return;
+    }
+    if (answer === 'bad') {
       localStorage.removeItem('tc-code');
-      if (standalone) { show('enable'); show('codebox'); status('That code is unknown or expired: make a new one in Twincord.', 'err'); } else show('gate');
+      code = '';
+      if (standalone) askCode('The code in this icon was used already, or is older than a day.'); else show('gate');
       return;
     }
     show('lead');
-    if (ios && !standalone) { show('install'); return; }
+    if (ios && !standalone) { $('mycode').textContent = code; show('install'); return; }
     if (!supported) { show('old'); return; }
     show('enable');
   }
   const status = (t, cls) => { $('status').textContent = t; $('status').className = cls || 'muted'; };
+  const askCode = (t) => { show('enable'); show('codebox'); status(t, 'err'); };
   start();
 
+  // Linked, but nothing comes in: link this same icon again with a new code.
+  $('again').addEventListener('click', () => { code = ''; show('linked', false); askCode(''); });
+
   $('on').addEventListener('click', async () => {
-    const typed = $('code').value.trim().toUpperCase();
+    const typed = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (typed) code = typed;
     if (!code) { show('codebox'); status('Type the code from Twincord first.', 'err'); return; }
     $('on').disabled = true;

@@ -40,7 +40,7 @@
 
   <!-- Without a valid code from a signed-in Twincord this page shows nothing else and can't do anything. -->
   <section id="gate" class="card" hidden>
-    <p class="muted" style="margin:0">Open this page with the link from Twincord (Nexus → Twincord → Me → Notifications).</p>
+    <p class="muted" style="margin:0" id="gate-text">Open this page with the link from Twincord (Nexus → Twincord → Settings → Notifications).</p>
   </section>
 
   <!-- In Safari: first put it on the Home Screen (iPhone only sends notifications to apps there). -->
@@ -50,6 +50,7 @@
       <li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>
       <li>Open <b>Twincord</b> from your Home Screen and tap <b>Turn on notifications</b>.</li>
     </ol>
+    <p class="muted" style="margin:14px 0 0">Is there a Twincord icon on your Home Screen already that asks for a code? Then open that one and type <b id="mycode" style="color:#fff;letter-spacing:2px"></b>.</p>
   </section>
 
   <section id="old" class="card" hidden>
@@ -59,8 +60,8 @@
   <!-- On the Home Screen: link it to your account and turn notifications on. -->
   <section id="enable" class="card" hidden>
     <div id="codebox" hidden>
-      <p class="muted">Code from Twincord (Nexus → Twincord → Me → Notifications):</p>
-      <input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <p class="muted">In Nexus open Twincord → Settings → Notifications and tap <b>Set up</b>. Type the code you get here:</p>
+      <input id="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false">
     </div>
     <button id="on">Turn on notifications</button>
     <p id="status" class="muted" style="margin:12px 0 0"></p>
@@ -69,6 +70,7 @@
   <section id="linked" class="card" hidden>
     <p class="ok" style="margin:0 0 12px"><b>Notifications are on.</b></p>
     <a id="open" href="nexus://open/twincord" style="display:inline-block;color:#fff;background:#5b6cff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:600">Open Twincord</a>
+    <p class="muted" style="margin:16px 0 0">Nothing coming in? <a id="again" role="button" style="color:#8fa0ff;text-decoration:underline">Link this phone again</a></p>
   </section>
 
   <section id="done" class="card" hidden>
